@@ -6,6 +6,8 @@ import type { Grade3, ItemState } from '../lib/srs'
 import type { Settings } from '../lib/settings'
 import { addReview, getAllStates, getSettings, putSettings } from '../storage/db'
 import { I18nProvider } from '../i18n/I18n'
+import { applyPalette } from '../lib/palettes'
+import { answerId } from '../lib/answerPack'
 
 export interface App {
   /** The Qur'an, with the page breaks of the user's mushaf print. */
@@ -45,6 +47,7 @@ function applyDocumentSettings(s: Settings) {
   root.lang = s.lang
   root.dir = s.lang === 'ar' ? 'rtl' : 'ltr'
   root.dataset.theme = s.theme
+  applyPalette(s.palette)
   root.dataset.textSize = s.textSize
   document.title = s.lang === 'ar' ? 'مراجعة' : 'Murajaah'
 }
@@ -108,14 +111,8 @@ export function AppProvider({
   }, [])
 
   const recordAnswer = useCallback(async (itemId: ItemId, grade: Grade3, mode: Mode) => {
-    const state = await addReview({
-      id: crypto.randomUUID(),
-      itemId,
-      grade,
-      mode,
-      at: Date.now(),
-      synced: 0,
-    })
+    const at = Date.now()
+    const state = await addReview({ id: answerId(itemId, at), itemId, grade, mode, at, synced: 0 })
     setStates((prev) => new Map(prev).set(itemId, state))
     setChanges((c) => c + 1)
     return state

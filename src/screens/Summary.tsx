@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useApp } from '../app/AppContext'
 import { useI18n } from '../i18n/I18n'
@@ -6,6 +7,7 @@ import { parseItem, itemAyahIndex, type ItemId } from '../lib/items'
 import type { Grade3 } from '../lib/srs'
 import { openingText } from '../lib/text'
 import { StarIcon } from '../components/Art'
+import { askToKeepOnce } from '../lib/safety'
 import type { QuizRequest } from './Quiz'
 
 export interface Result {
@@ -18,6 +20,11 @@ export function Summary({ results }: { results: Result[] }) {
   const i18n = useI18n()
   const { t, num } = i18n
   const navigate = useNavigate()
+
+  // After the first finished session there is something worth keeping: ask the browser to keep it.
+  useEffect(() => {
+    void askToKeepOnce()
+  }, [])
 
   // An item needs review if any answer to it this session wasn't perfect.
   const worst = new Map<ItemId, Grade3>()

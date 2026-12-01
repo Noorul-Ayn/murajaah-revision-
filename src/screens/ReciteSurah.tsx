@@ -224,7 +224,7 @@ function ReciteSurahScreen({ surahNo }: { surahNo: number }) {
     URL.revokeObjectURL(tk.url)
     setOutcome(null)
     touchRecitations(true)
-    if (sync.email) {
+    if (sync.email && settings.backupRecordings) {
       try {
         await sync.uploadRecording(rec)
         toast({ text: t.recite.savedAccount })

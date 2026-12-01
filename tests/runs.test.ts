@@ -65,10 +65,11 @@ describe('runs on the device', () => {
 
 /** A fake Supabase with the tables and the storage bucket, scoped to one user. */
 function fakeSupabase(user = 'user-a') {
-  const tables: Record<'reviews' | 'user_settings' | 'surah_runs', Record<string, unknown>[]> = {
+  const tables: Record<'reviews' | 'user_settings' | 'surah_runs' | 'answer_batches', Record<string, unknown>[]> = {
     reviews: [],
     user_settings: [],
     surah_runs: [],
+    answer_batches: [],
   }
   const files = new Map<string, Blob>()
   let clock = Date.UTC(2026, 10, 1)
@@ -158,7 +159,12 @@ describe('syncing runs and recordings', () => {
       uploaded: 0,
     }
     await putRecording(rec)
-    const remote = await syncRecordings(server as unknown as SupabaseClient, 'user-a')
+    // Not chosen to keep recordings in the account: nothing leaves the device.
+    expect(await syncRecordings(server as unknown as SupabaseClient, 'user-a', false)).toEqual([])
+    expect(server.files.size).toBe(0)
+    expect((await getRecording(112))!.uploaded).toBe(0)
+
+    const remote = await syncRecordings(server as unknown as SupabaseClient, 'user-a', true)
     expect([...server.files.keys()].sort()).toEqual(['user-a/112.json', 'user-a/112.webm'])
     expect(remote).toEqual([expect.objectContaining({ surah: 112, timings: [0, 4000, 7000, 11000] })])
     expect((await getRecording(112))!.uploaded).toBe(1)

@@ -5,11 +5,12 @@
  * and washes clean while memorizing. The Qur'an text always sits on a board
  * with an arched top; everything around it stays quiet.
  *
- * Colour: one amethyst family, calm for long sessions — lavender-tinted
- * paper, a lilac board, deep plum ink and an amethyst accent. Every other
- * colour is a neighbour of purple (iris, orchid, rose), never green or
- * yellow: right answers and strong memory are violet, slips and weak memory
- * are a soft berry rose.
+ * Colour: by default one amethyst family, calm for long sessions —
+ * lavender-tinted paper, a lilac board, deep plum ink and an amethyst accent.
+ * Every other colour is a neighbour of purple (iris, orchid, rose): right
+ * answers and strong memory are violet, slips and weak memory a soft berry
+ * rose. The other palettes (src/lib/palettes.ts) replace these same colours
+ * and keep their meanings; the values below must match Amethyst there.
  *
  * Easy for every age: one clear typeface for Arabic and Latin (Readex Pro),
  * big soft shapes, buttons that look pressable, and a tint with an icon for
@@ -24,16 +25,17 @@
   --clay-edge: light-dark(#8c6fb0, #9c85c4);
   --ink: light-dark(#2b2238, #ede7f5);
   --ink-2: light-dark(#5e5470, #bdb3cc);
-  --ink-3: light-dark(#776d8c, #9187a2);
+  --ink-3: light-dark(#6d6382, #9a90ab);
   --line: light-dark(#e2daee, #3a3147);
   --accent: light-dark(#6b4fa0, #b9a2e6);
   --accent-ink: light-dark(#ffffff, #1e1530);
   --accent-soft: light-dark(#ede6f7, #2f2643);
   --focus: var(--accent);
+  --scrim: rgb(30 21 48 / 0.45);
 
   /* Feedback: violet when right, berry rose when something slipped. */
   --right: var(--accent);
-  --wrong: light-dark(#a63f68, #ef98ba);
+  --wrong: light-dark(#99365f, #ef98ba);
   --midway: light-dark(#7d6bb8, #a597d6);
 
   /* Memory strength, from berry (weak) through pale lilac to deep violet (strong). */
@@ -638,6 +640,53 @@ select {
   height: 20px;
   margin: 0;
   flex: none;
+}
+
+/* Colour themes: a tiny picture of each palette's paper, board and accent. */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.4rem;
+}
+
+.palette-choice {
+  gap: 0.75rem;
+}
+
+.palette-swatch {
+  flex: none;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  width: 52px;
+  height: 42px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--sw-paper);
+  border: 1px solid var(--sw-line);
+}
+
+.palette-swatch span:first-child {
+  height: 17px;
+  border-radius: 9px 9px 3px 3px;
+  border-top: 2px solid var(--sw-edge);
+  background: var(--sw-clay);
+}
+
+.palette-swatch span:last-child {
+  width: 60%;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--sw-accent);
+}
+
+.palette-choice__text {
+  display: grid;
+  line-height: 1.3;
+}
+
+.palette-choice__name {
+  font-weight: 600;
 }
 
 @media (max-width: 22rem) {
@@ -2033,7 +2082,7 @@ a.surah-row {
 }
 
 .dialog::backdrop {
-  background: rgb(30 21 48 / 0.45);
+  background: var(--scrim);
 }
 
 .dialog__body {
@@ -2561,4 +2610,52 @@ button.spread__line:disabled {
 .ledger__total th,
 .ledger__total td {
   font-weight: 600;
+}
+
+/* ---------- Keeping progress safe ---------- */
+
+.safety {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.backup-nudge {
+  display: grid;
+  gap: 0.6rem;
+  border-inline-start: 4px solid var(--accent);
+}
+
+.backup-nudge h2 {
+  font-size: var(--step-0);
+}
+
+/* ---------- Moved to a new address ---------- */
+
+.moved {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-inline-start: 4px solid var(--accent);
 }

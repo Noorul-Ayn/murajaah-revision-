@@ -13,6 +13,11 @@ First release.
 - The mushaf as printed: every page drawn with the same 15 lines as your print, with titles and basmalas in place; or flowing text, or text with the translation.
 - Daily reminder: one push notification a day at a chosen time with the number of questions due (Supabase Edge Function and scheduled job; web push implemented on Web Crypto, checked against RFC 8291).
 - A plain-language privacy page, and Report a problem links that open a prefilled GitHub issue.
+- Colours: four calm themes in Settings, Amethyst (the default), Sunrise, Fig and Olive Grove, each with a light and a dark version. Only colours change. Mistakes and weak memory stay rose-red in every theme, and a test checks the contrast of text, the Qur'an and every highlight in all eight combinations.
+- Answers sync packed, up to 500 to a row, about 15 bytes an answer instead of about 200 (run `20261201000000_answer_batches.sql`; until then answers sync as before).
+- Recordings stay on the device unless "Keep my recordings in my account" is turned on.
+- Keeping progress safe: the app asks the browser to keep its storage after the first finished session, Settings shows what the browser decided, iPhone users are told about adding to the Home Screen, and people without an account get a backup suggestion at most once a month.
+- Optional deploy to Cloudflare Pages, and a banner on the old address that helps people take their progress along.
 - Support Murajaah, under Settings → About: the app's promises (free, no ads, nothing locked, no advantages for supporters), what support pays for, and the running costs from `src/data/support.json`. The button appears once `VITE_SUPPORT_URL` is set.
 - Listening in the mushaf: tap any ayah, or the play button on a surah's title, to play from there; a surah opened from the list plays from its own start; the page scrolls to follow the ayah being recited.
 - Choose what you've memorized by juz, hizb, surah or ayah range.

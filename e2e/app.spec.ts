@@ -187,3 +187,36 @@ test('support is explained plainly, with no button until contributions open', as
   await page.getByRole('link', { name: 'Back to settings' }).click()
   await expect(page).toHaveURL(/#\/settings/)
 })
+
+test('a colour theme changes only colours, and is remembered', async ({ page }) => {
+  await page.goto('/#/settings')
+  const root = page.locator('html')
+  await expect(root).toHaveAttribute('data-palette', 'amethyst')
+  const xl = page.getByRole('radio', { name: 'Extra large' })
+  // Clear of the bottom navigation on phones.
+  await xl.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(async () => {
+    await xl.click()
+    await expect(xl).toBeChecked({ timeout: 500 })
+  }).toPass()
+  await page.locator('label.palette-choice', { hasText: 'Fig' }).click()
+  await expect(root).toHaveAttribute('data-palette', 'fig')
+  const accent = await root.evaluate((el) => getComputedStyle(el).getPropertyValue('--accent'))
+  expect(accent).toContain('#2d6644')
+
+  await page.reload()
+  await expect(root).toHaveAttribute('data-palette', 'fig')
+  await expect(page.getByRole('radio', { name: /Fig/ })).toBeChecked()
+  // Other choices are untouched.
+  await expect(xl).toBeChecked()
+})
+
+test('settings say what keeps progress safe, and remember the last backup', async ({ page }) => {
+  await page.goto('/#/settings')
+  const safety = page.locator('.safety')
+  await expect(safety).toContainText('No backup saved yet.')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download backup' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^murajaah-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  await expect(safety).toContainText('Last backup:')
+})

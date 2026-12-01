@@ -61,6 +61,8 @@ The design aims to be calm and easy for anyone, children included: large buttons
 - **Offline and installable.** The whole mushaf is bundled; after the first visit it works without a connection.
 - **Daily reminder (optional).** One notification a day at the time you choose, saying how many questions are due, and nothing on a day with nothing due. Needs an account; see [docs/SETUP.md](docs/SETUP.md#18-optional-daily-reminders) for the one-time setup.
 - **Privacy, in plain words**, under Settings → About: what stays on your device, what reciting aloud sends to your browser's speech service, and what an account keeps. **Report a problem** opens a GitHub issue with the details filled in, including from a page-quiz answer or a similar-ayah comparison.
+- **Your colours.** Four calm themes, Amethyst (the default), Sunrise, Fig and Olive Grove, in light and dark. Only colours change; the Qur'an stays dark ink on a quiet board, and mistakes are rose-red in every theme.
+- **Progress kept safe.** Without an account everything stays on the device: the app asks the browser to keep it, tells iPhone users about the Home Screen, and suggests a backup file at most once a month. Recordings stay on the device unless you choose to keep them in your account.
 - **Supported, never sold.** Murajaah is free, with no ads, no subscriptions and nothing locked. **Settings → About → Support Murajaah** shows what support pays for and what running the app costs, kept up to date in [`src/data/support.json`](src/data/support.json). Supporters get no extra features. See [docs/SETUP.md](docs/SETUP.md#3-optional-voluntary-support) to open contributions.
 - **Accounts and sync (optional).** Sign in with an emailed link (or a code, if your Supabase project sends one) to keep progress in step across devices. Without an account everything stays on the device. You can also download and restore a backup file.
 
@@ -101,7 +103,7 @@ This runs the app without accounts; everything is stored in your browser. To tur
 
 ## Deploying
 
-Every push to `main` runs the tests and, if they pass, publishes the app to **GitHub Pages**. One-time setup is in [docs/SETUP.md](docs/SETUP.md#2-publish-on-github-pages).
+Every push to `main` runs the tests and, if they pass, publishes the app to **GitHub Pages**, and to **Cloudflare Pages** once that is set up. One-time setup is in [docs/SETUP.md](docs/SETUP.md#2-publish-on-github-pages); moving to Cloudflare is [section 4](docs/SETUP.md#4-optional-move-to-cloudflare-pages).
 
 ## How it's built
 

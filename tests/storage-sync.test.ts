@@ -15,6 +15,7 @@ import {
   putSettings,
 } from '../src/storage/db'
 import { syncNow } from '../src/sync/sync'
+import { answerId, packAnswers, packId, unpackAnswers } from '../src/lib/answerPack'
 import type { Review } from '../src/lib/srs'
 
 let n = 0
@@ -83,12 +84,20 @@ describe('local storage', () => {
  * Just enough of the Supabase query builder for sync.ts, backed by arrays.
  * `user` plays the part of row-level security: queries only see that user's rows.
  */
-function fakeSupabase(schema: { oldSchema?: boolean } = {}) {
-  const tables: Record<'reviews' | 'user_settings' | 'surah_runs', Record<string, unknown>[]> = {
+/**
+ * A stand-in for the Supabase client. `oldSchema`: a database from before the
+ * newer modes and before packed answers; `packed: false`: one without packed
+ * answers only.
+ */
+function fakeSupabase(schema: { oldSchema?: boolean; packed?: boolean } = {}) {
+  const tables: Record<'reviews' | 'user_settings' | 'surah_runs' | 'answer_batches', Record<string, unknown>[]> = {
     reviews: [],
     user_settings: [],
     surah_runs: [],
+    answer_batches: [],
   }
+  const noPacks = schema.oldSchema || schema.packed === false
+  const notFound = { code: 'PGRST205', message: "Could not find the table 'public.answer_batches' in the schema cache" }
   let clock = Date.UTC(2026, 0, 1)
   const client = {
     tables,
@@ -99,6 +108,7 @@ function fakeSupabase(schema: { oldSchema?: boolean } = {}) {
       let range: [number, number] | null = null
       let op: 'select' | 'delete' = 'select'
       const run = () => {
+        if (table === 'answer_batches' && noPacks) return { data: null, error: notFound }
         let out = rows.filter((r) => filters.every((f) => f(r)))
         if (op === 'delete') {
           tables[table as keyof typeof tables] = rows.filter((r) => !out.includes(r))
@@ -130,6 +140,7 @@ function fakeSupabase(schema: { oldSchema?: boolean } = {}) {
           opts?: { ignoreDuplicates?: boolean },
         ) => {
           const all = Array.isArray(input) ? input : [input]
+          if (table === 'answer_batches' && noPacks) return { error: notFound }
           // A database from before the newer modes rejects the whole batch.
           if (
             schema.oldSchema &&
@@ -139,9 +150,10 @@ function fakeSupabase(schema: { oldSchema?: boolean } = {}) {
             return { error: { code: '23514', message: 'new row violates check constraint "reviews_mode_check"' } }
           }
           for (const row of all) {
-            const key = table === 'reviews' ? 'id' : 'user_id'
+            const byId = table === 'reviews' || table === 'answer_batches'
+            const key = byId ? 'id' : 'user_id'
             const i = rows.findIndex((r) => r[key] === row[key])
-            const stamped = table === 'reviews' ? { ...row, created_at: new Date((clock += 1000)).toISOString() } : row
+            const stamped = byId ? { ...row, created_at: new Date((clock += 1000)).toISOString() } : row
             if (i < 0) rows.push(stamped)
             else if (!opts?.ignoreDuplicates) rows[i] = stamped
           }
@@ -162,10 +174,10 @@ describe('sync', () => {
 
     const first = await syncNow(client, 'user-a')
     expect(first.pushed).toBe(1)
-    expect(server.tables.reviews).toHaveLength(1)
+    expect(server.tables.answer_batches).toHaveLength(1)
     expect(await getUnsyncedReviews()).toEqual([])
 
-    // Another device adds a review for the same user.
+    // A device on an older version adds a review the old way, a row of its own.
     server.tables.reviews.push({
       id: uuid(),
       user_id: 'user-a',
@@ -237,6 +249,60 @@ describe('sync', () => {
     const local = await getAllReviews()
     // user-a's synced review is gone from this device; the offline one moves to user-b.
     expect(local.map((r) => r.itemId)).toEqual(['ayah:1:3'])
-    expect(server.tables.reviews.filter((r) => r.user_id === 'user-b')).toHaveLength(1)
+    expect(unpackAnswers(String(server.tables.answer_batches.find((r) => r.user_id === 'user-b')!.data))).toHaveLength(
+      1,
+    )
+  })
+
+  it('packs answers many to a row, and recognises its own when they come back', async () => {
+    const server = fakeSupabase()
+    const client = server as unknown as SupabaseClient
+    // Answers made before packing have random ids.
+    await addReview(review('ayah:1:2', 'perfect', 1_000))
+    await addReview(review('ayah:1:3', 'missed', 2_000))
+    await addReview({ ...review('pair:2:58:7:161', 'hesitated', 3_000), mode: 'pair' })
+
+    expect(await syncNow(client, 'user-a')).toMatchObject({ pushed: 3 })
+    expect(server.tables.answer_batches).toHaveLength(1)
+    const row = server.tables.answer_batches[0]!
+    expect(row.data).toBe('1\nayah:1:2 p rs\nayah:1:3 m 1jk\npair:2:58:7:161 h 2bc')
+    expect(server.tables.reviews).toEqual([])
+
+    // Pulled back, they are the same answers, not new ones.
+    expect(await syncNow(client, 'user-a')).toMatchObject({ pushed: 0, pulled: 0 })
+    const local = await getAllReviews()
+    expect(local).toHaveLength(3)
+    expect(local.map((r) => r.id).sort()).toEqual(
+      [answerId('ayah:1:2', 1_000), answerId('ayah:1:3', 2_000), answerId('pair:2:58:7:161', 3_000)].sort(),
+    )
+    expect((await getAllStates()).get('ayah:1:3')?.reviewCount).toBe(1)
+  })
+
+  it('pulls answers packed by another device', async () => {
+    const server = fakeSupabase()
+    const client = server as unknown as SupabaseClient
+    const theirs: Review[] = [
+      { ...review('ayah:2:255', 'perfect', 5_000), id: answerId('ayah:2:255', 5_000) },
+      { ...review('open:107', 'missed', 6_000), id: answerId('open:107', 6_000) },
+    ]
+    const data = packAnswers(theirs)
+    server.tables.answer_batches.push({
+      id: packId(data),
+      user_id: 'user-a',
+      data,
+      created_at: new Date(Date.UTC(2026, 0, 2)).toISOString(),
+    })
+    expect(await syncNow(client, 'user-a')).toMatchObject({ pulled: 2 })
+    expect((await getAllStates()).get('open:107')?.lastGrade).toBe('missed')
+    expect(await syncNow(client, 'user-a')).toMatchObject({ pulled: 0 })
+  })
+
+  it('sends a row per answer, as before, until the packed answers migration is run', async () => {
+    const server = fakeSupabase({ packed: false })
+    const client = server as unknown as SupabaseClient
+    await addReview(review('ayah:1:2', 'perfect', 1_000))
+    expect(await syncNow(client, 'user-a')).toMatchObject({ pushed: 1 })
+    expect(server.tables.reviews.map((r) => r.item_id)).toEqual(['ayah:1:2'])
+    expect(await getUnsyncedReviews()).toEqual([])
   })
 })

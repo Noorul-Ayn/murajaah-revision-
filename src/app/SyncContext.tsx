@@ -127,7 +127,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           if (result.settings) appRef.current.replaceSettings(result.settings)
           if (result.pulled > 0) await appRef.current.reloadProgress()
           try {
-            setRemoteRecordings(await syncRecordings(supabase, userId))
+            setRemoteRecordings(await syncRecordings(supabase, userId, appRef.current.settings.backupRecordings))
           } catch (e) {
             console.warn('Recordings did not sync', e)
           }
@@ -246,6 +246,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         setReminderState(null)
         await deleteCloudData(supabase, userId)
         await setKv('sync', null)
+        await setKv('packSync', null)
       },
       deleteAccount: async () => {
         if (!supabase || !userId) return
@@ -259,6 +260,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         await markAllUnsynced()
         await setKv('owner', null)
         await setKv('sync', null)
+        await setKv('packSync', null)
         await setKv('lastSync', null)
         setStatus({ kind: 'idle' })
       },

@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_REPO_URL?: string
   /** Where Settings → Support Murajaah's button leads (a donation page, https only). Leave unset until contributions open. */
   readonly VITE_SUPPORT_URL?: string
+  /** On an old address the app has moved from: the new address, shown in a banner with a way to take progress along. */
+  readonly VITE_MOVED_TO?: string
 }
 
 interface ImportMeta {

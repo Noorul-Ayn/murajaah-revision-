@@ -20,6 +20,7 @@ import { ReciteSurah } from './screens/ReciteSurah'
 import { Privacy } from './screens/Privacy'
 import { Support } from './screens/Support'
 import { SetupKeys } from './screens/SetupKeys'
+import { Moved } from './components/Moved'
 
 function Wordmark() {
   const { t } = useI18n()
@@ -127,6 +128,7 @@ function Shell() {
         )}
       </header>
       <main className="main" style={inQuiz ? { paddingBottom: '1.5rem' } : undefined}>
+        <Moved />
         <FocusContext.Provider value={setFocus}>
           <Routes>
             <Route path="/" element={<Home />} />

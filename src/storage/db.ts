@@ -164,6 +164,37 @@ export async function mergeReviews(incoming: readonly Review[], synced: 0 | 1): 
   return touched.length
 }
 
+/**
+ * Gives answers the id `idOf` works out for them (answers made before packed
+ * sync had random ids), so a device recognises its own answers when they come
+ * back from the server. An answer already stored under its new id is a
+ * duplicate and is dropped.
+ */
+export async function rekeyReviews(list: readonly Review[], idOf: (r: Review) => string): Promise<Review[]> {
+  const d = await db()
+  const out: Review[] = []
+  const dropped: ItemId[] = []
+  const tx = d.transaction('reviews', 'readwrite')
+  for (const r of list) {
+    const id = idOf(r)
+    if (id === r.id) {
+      out.push(r)
+      continue
+    }
+    await tx.store.delete(r.id)
+    if (await tx.store.get(id)) {
+      dropped.push(r.itemId)
+      continue
+    }
+    const moved = { ...r, id }
+    await tx.store.put(moved)
+    out.push(moved)
+  }
+  await tx.done
+  if (dropped.length) await recompute(d, dropped)
+  return out
+}
+
 /** Reviews not yet on the server, oldest first (all of them unless `limit` is given). */
 export async function getUnsyncedReviews(limit?: number): Promise<Review[]> {
   return (await db()).getAllFromIndex('reviews', 'bySynced', 0, limit)
@@ -205,6 +236,7 @@ export async function removeSyncedReviews(): Promise<void> {
   for (const id of syncedRuns) await tx.objectStore('runs').delete(id)
   await tx.objectStore('items').clear()
   await tx.objectStore('kv').delete('runSync')
+  await tx.objectStore('kv').delete('packSync')
   await tx.objectStore('kv').delete('remoteRecordings')
   await tx.done
   const remaining = await d.getAll('reviews')
@@ -223,6 +255,7 @@ export async function clearProgress(): Promise<void> {
   await tx.objectStore('runs').clear()
   await tx.objectStore('kv').delete('sync')
   await tx.objectStore('kv').delete('runSync')
+  await tx.objectStore('kv').delete('packSync')
   await tx.done
 }
 

@@ -6,19 +6,11 @@
  * in the repository.
  */
 import data from '../data/support.json'
+import { safeHttpsUrl } from './url'
 
 export const SUPPORT_PATH = '/support'
 
-/** The link only if it is a well-formed https address; anything else is ignored. */
-export function safeHttpsUrl(value: string | undefined): string | null {
-  if (!value) return null
-  try {
-    const url = new URL(value.trim())
-    return url.protocol === 'https:' ? url.toString() : null
-  } catch {
-    return null
-  }
-}
+export { safeHttpsUrl }
 
 /** Where the Support button leads, or null while contributions aren't open. */
 export const SUPPORT_URL = safeHttpsUrl(import.meta.env.VITE_SUPPORT_URL as string | undefined)

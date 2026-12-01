@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useSync } from '../app/SyncContext'
+import { useApp } from '../app/AppContext'
 import { Link } from 'react-router'
 import { useI18n } from '../i18n/I18n'
 import { PRIVACY_PATH } from '../lib/report'
@@ -12,6 +13,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export function Account() {
   const sync = useSync()
+  const { settings, updateSettings } = useApp()
   const { t, num, relativeTime } = useI18n()
   const toast = useToast()
   const [email, setEmail] = useState('')
@@ -102,6 +104,19 @@ export function Account() {
             <span className={`dot ${statusLine.dot}`} aria-hidden="true" />
             {statusLine.text}
           </p>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={settings.backupRecordings}
+              onChange={(e) => {
+                updateSettings({ backupRecordings: e.target.checked })
+                if (e.target.checked) void sync.syncNow()
+              }}
+            />
+            <span>{t.account.keepRecordings}</span>
+          </label>
+          <p className="muted small">{t.account.keepRecordingsHint}</p>
           {status.kind === 'synced' && status.held ? (
             <p className="note" style={{ textAlign: 'start' }}>
               {t.account.held(status.held, num(status.held))}

@@ -9,10 +9,12 @@ import {
   mergeReviews,
   mergeRuns,
   putSettings,
+  rekeyReviews,
   removeSyncedReviews,
   setKv,
   type Run,
 } from '../storage/db'
+import { answerId, PACK_SIZE, packAnswers, packId, unpackAnswers } from '../lib/answerPack'
 import { sanitizeSettings, type Settings } from '../lib/settings'
 import type { Grade3, Review } from '../lib/srs'
 import type { Mode } from '../lib/items'
@@ -23,6 +25,12 @@ import type { Mode } from '../lib/items'
  * Reviews are immutable and identified by UUID, so syncing is a set union:
  * push the reviews the server hasn't got, pull the ones this device hasn't
  * got, then replay. Settings are a single document; the newer copy wins.
+ *
+ * Answers are sent packed, up to 500 to a row of `answer_batches` (see
+ * lib/answerPack.ts), which takes about an eighth of the space of a row per
+ * answer. Projects that haven't run that migration yet get one row per answer
+ * in `reviews`, as before; answers already there stay there and are still
+ * pulled.
  */
 
 interface ReviewRow {
@@ -40,6 +48,12 @@ interface SyncMeta {
   cursor: string
 }
 
+interface PackRow {
+  id: string
+  data: string
+  created_at?: string
+}
+
 /** Postgres' error code when a row breaks a check constraint. */
 const CHECK_VIOLATION = '23514'
 /** The modes every version of the database accepts. */
@@ -48,6 +62,8 @@ const ORIGINAL_MODES: ReadonlySet<Mode> = new Set<Mode>(['ayah', 'open', 'name',
 /** Re-read a few minutes before the cursor in case of late commits; duplicates are ignored. */
 const OVERLAP_MS = 5 * 60 * 1000
 const PAGE = 1000
+/** Packed rows per request: up to 50,000 answers. */
+const PACK_PAGE = 100
 
 interface RunRow {
   id: string
@@ -99,6 +115,7 @@ export async function syncNow(client: SupabaseClient, userId: string): Promise<S
   if (owner && owner !== userId) {
     await removeSyncedReviews()
     await setKv('sync', null)
+    await setKv('packSync', null)
   }
   await setKv('owner', userId)
 
@@ -106,7 +123,25 @@ export async function syncNow(client: SupabaseClient, userId: string): Promise<S
   let held = 0
   const push = (batch: readonly Review[]) =>
     client.from('reviews').upsert(batch.map(toRow(userId)), { onConflict: 'id', ignoreDuplicates: true })
-  const unsynced = await getUnsyncedReviews()
+  // Answers made before packing get their packed ids first, so that they are
+  // recognised, not doubled, when their row comes back.
+  let unsynced = await rekeyReviews(await getUnsyncedReviews(), (r) => answerId(r.itemId, r.at))
+  let packed = true
+  while (packed && unsynced.length) {
+    const batch = unsynced.slice(0, PACK_SIZE)
+    const data = packAnswers(batch)
+    const { error } = await client
+      .from('answer_batches')
+      .upsert({ id: packId(data), user_id: userId, data }, { onConflict: 'id', ignoreDuplicates: true })
+    if (error && missingTable(error)) {
+      packed = false
+      break
+    }
+    if (error) throw error
+    await markSynced(batch.map((r) => r.id))
+    pushed += batch.length
+    unsynced = unsynced.slice(batch.length)
+  }
   for (let k = 0; k < unsynced.length; k += 500) {
     let batch = unsynced.slice(k, k + 500)
     let { error } = await push(batch)
@@ -145,6 +180,7 @@ export async function syncNow(client: SupabaseClient, userId: string): Promise<S
     if (rows.length < PAGE) break
   }
   await setKv('sync', { cursor: new Date(cursorMs).toISOString() } satisfies SyncMeta)
+  pulled += await pullPacked(client)
 
   const pulledRuns = await syncRuns(client, userId)
 
@@ -216,7 +252,34 @@ async function syncRuns(client: SupabaseClient, userId: string): Promise<number>
   return pulled
 }
 
-/** The table doesn't exist yet: the recitations migration hasn't been run. */
+/** Answers packed by other devices (and this one, which are recognised and skipped). */
+async function pullPacked(client: SupabaseClient): Promise<number> {
+  const meta = await getKv<SyncMeta | null>('packSync')
+  const since = meta?.cursor ? new Date(Date.parse(meta.cursor) - OVERLAP_MS).toISOString() : '1970-01-01T00:00:00.000Z'
+  let cursorMs = meta?.cursor ? Date.parse(meta.cursor) : 0
+  let pulled = 0
+  for (let offset = 0; ; offset += PACK_PAGE) {
+    const { data, error } = await client
+      .from('answer_batches')
+      .select('id,data,created_at')
+      .gte('created_at', since)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + PACK_PAGE - 1)
+    if (error) return missingTable(error) ? pulled : Promise.reject(error)
+    const rows = (data ?? []) as PackRow[]
+    for (const row of rows) {
+      pulled += await mergeReviews(unpackAnswers(row.data), 1)
+      const t = row.created_at ? Date.parse(row.created_at) : NaN
+      if (t > cursorMs) cursorMs = t
+    }
+    if (rows.length < PACK_PAGE) break
+  }
+  await setKv('packSync', { cursor: new Date(cursorMs).toISOString() } satisfies SyncMeta)
+  return pulled
+}
+
+/** The table doesn't exist yet: its migration hasn't been run. */
 function missingTable(error: { code?: string; message?: string }): boolean {
   return error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message ?? '')
 }
@@ -225,6 +288,8 @@ function missingTable(error: { code?: string; message?: string }): boolean {
 export async function deleteCloudData(client: SupabaseClient, userId: string): Promise<void> {
   const a = await client.from('reviews').delete().eq('user_id', userId)
   if (a.error) throw a.error
+  const packedRows = await client.from('answer_batches').delete().eq('user_id', userId)
+  if (packedRows.error && !missingTable(packedRows.error)) throw packedRows.error
   const b = await client.from('user_settings').delete().eq('user_id', userId)
   if (b.error) throw b.error
   const c = await client.from('surah_runs').delete().eq('user_id', userId)

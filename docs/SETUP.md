@@ -27,10 +27,11 @@ This creates two tables, `reviews` and `user_settings`, and locks both with row-
 
 4. Open a new query and do the same with [`supabase/migrations/20261106020000_recitations.sql`](../supabase/migrations/20261106020000_recitations.sql). It adds the table for whole-surah recitations (so the three clean days count across your devices) and a **private** storage bucket, `recitations`, for your own recordings. Each account can only reach files in its own folder; nothing in the bucket is public.
 
-   The free plan includes 1 GB of storage. Recordings are compressed: about 15 MB per hour of recitation.
+   The free plan includes 1 GB of storage. Recordings are compressed: about 15 MB per hour of recitation. They go into the bucket only for people who turn on **Keep my recordings in my account** (off by default); otherwise they stay on the device.
 
 5. Open a new query and do the same with [`supabase/migrations/20261107000000_more_modes.sql`](../supabase/migrations/20261107000000_more_modes.sql). It lets the newer practice modes (where on the page, from the meaning, and similar ayahs) sync. Until it's run, their answers stay on the device they were given on, and Settings says so.
-6. Optional, for the daily reminder: [`supabase/migrations/20261108000000_reminders.sql`](../supabase/migrations/20261108000000_reminders.sql). It needs two secrets first, so follow [1.8](#18-optional-daily-reminders) for this one.
+6. Open a new query and do the same with [`supabase/migrations/20261201000000_answer_batches.sql`](../supabase/migrations/20261201000000_answer_batches.sql). It stores answers packed, up to 500 to a row, which takes about a thirteenth of the space of a row per answer (about 15 bytes an answer instead of about 200), so the free plan's 500 MB holds tens of millions of answers instead of about 2.5 million. Answers already stored stay where they are. Until it's run, the app keeps sending a row per answer, as before.
+7. Optional, for the daily reminder: [`supabase/migrations/20261108000000_reminders.sql`](../supabase/migrations/20261108000000_reminders.sql). It needs two secrets first, so follow [1.8](#18-optional-daily-reminders) for this one.
 
 ### 1.3 Tell Supabase where the app lives
 
@@ -148,6 +149,32 @@ On a phone, open that address and choose **Add to Home Screen** (Safari) or **In
 
 The page says Murajaah is not a registered charity or waqf. Keep that wording unless that changes.
 
+
+---
+
+## 4. Optional: move to Cloudflare Pages
+
+GitHub Pages allows about 100 GB of downloads a month. Cloudflare Pages' free plan has no bandwidth limit, so it's the better home once many people use the app. The workflow deploys there too, after the same tests, as soon as the settings below exist; GitHub Pages keeps running until you turn it off.
+
+1. **Create a free Cloudflare account** at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. **Create the Pages project.** In WSL, in the project folder:
+
+   ```bash
+   npx wrangler login
+   npx wrangler pages project create murajaah --production-branch=main
+   npx wrangler whoami
+   ```
+
+   The second command prints the app's new address, `https://murajaah.pages.dev` (or a variant if the name is taken). The third prints your **Account ID**.
+3. **Make an API token.** In Cloudflare, open **My Profile → API Tokens → Create Token → Create Custom Token**. Under **Permissions** choose **Account**, **Cloudflare Pages**, **Edit**. Create it and copy the token (it's shown once).
+4. **Add the token to GitHub as a secret.** In the repository, open **Settings → Secrets and variables → Actions → Secrets → New repository secret**: name `CLOUDFLARE_API_TOKEN`, value the token.
+5. **Add two variables** on the **Variables** tab: `CLOUDFLARE_ACCOUNT_ID` (from step 2) and `CLOUDFLARE_PAGES_PROJECT` (`murajaah`, or the name you chose).
+6. **Allow the new address in Supabase.** In **Authentication → URL Configuration**, add `https://murajaah.pages.dev/**` under **Redirect URLs**, keeping the old one for now. When you're ready to make the new address the main one, set **Site URL** to it.
+7. **Deploy.** Push, or run the workflow again. The **Deploy to Cloudflare Pages** job publishes the app at the new address.
+8. **Point people to the new address.** Browsers keep each address's data apart, so progress doesn't move by itself. Add the variable `VITE_MOVED_TO` with the new address and run the workflow again: the old address then shows a banner with a **Download backup** button and a link to the new one. People with an account just sign in there and everything syncs back. Reminders need turning on again at the new address.
+
+Moving before launch, while few people have progress on the old address, is the easiest time. A custom domain can be added later under the Pages project's **Custom domains**.
+
 ---
 
 ## Troubleshooting
@@ -160,11 +187,13 @@ The page says Murajaah is not a registered charity or waqf. Keep that wording un
 | "Email address not authorized" | The built-in sender only emails your Supabase organization's members. Set up custom SMTP (1.7). |
 | "Email rate limit exceeded" | The built-in sender allows 2 emails an hour. Wait, or set up custom SMTP (1.7). |
 | syntax error at or near "supabase" in the SQL Editor | The file's name was pasted instead of its contents (1.2). |
-| Recordings stay "on this device" and never reach the account | The recitations SQL (1.2, step 4) hasn't been run on this project. |
+| Recordings stay "on this device" and never reach the account | That's the default. To keep them in the account too, turn on **Keep my recordings in my account** in Settings. If it's on and they still don't arrive, the recitations SQL (1.2, step 4) hasn't been run on this project. |
 | Settings says answers from the newer practice modes are kept on this device | The SQL in 1.2, step 5 hasn't been run on this project. |
 | No **Daily reminder** section in Settings | The build has no `VITE_VAPID_PUBLIC_KEY` (1.8, step 6), or this browser can't receive notifications. |
 | "The reminder couldn't be saved" | The reminders SQL (1.8, step 3) hasn't been run. |
 | The reminder is on but no notification comes | Check the job ran (**Integrations → Cron → Jobs**, `murajaah-reminders`) and the function's **Logs**. A 403 there means the two copies of the reminder secret (1.8, steps 2 and 5) differ. Nothing is sent on a day with nothing due. |
 | Sync failed: "relation public.reviews does not exist" | The SQL in 1.2 hasn't been run on this project. |
 | The deploy job fails at "Configure Pages" | Pages isn't enabled with **GitHub Actions** as the source (step 2.2). |
+| "Deploy to Cloudflare Pages" fails with "Project not found" | The Pages project doesn't exist yet, or its name differs from `CLOUDFLARE_PAGES_PROJECT` (4, steps 2 and 5). |
+| "Deploy to Cloudflare Pages" fails with an authentication error | The API token is missing, expired, or lacks **Cloudflare Pages: Edit** (4, step 3). |
 | The app shows an old version | Reload once. The app also shows a "New version is ready" message with a Reload button. |

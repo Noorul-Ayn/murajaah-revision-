@@ -9,6 +9,7 @@ import { cleanDays, RUNS_TO_UNLOCK } from '../lib/runs'
 import { scopeMask } from '../lib/scope'
 import { isDue, type Strength } from '../lib/srs'
 import { getAllReviews, getAllRuns, getKv, getRecordings } from '../storage/db'
+import { backupDue, downloadBackup, getBackupState, snoozeBackup } from '../lib/safety'
 import type { QuizRequest } from './Quiz'
 import { BookTile, HomeArt, MicTile, StarIcon } from '../components/Art'
 
@@ -23,6 +24,7 @@ export function Home() {
   const [now] = useState(() => Date.now())
   const [act, setAct] = useState<{ today: number; streak: number } | null>(null)
   const [lastPage, setLastPage] = useState<number | null>(null)
+  const [backupNudge, setBackupNudge] = useState(false)
   const [recite, setRecite] = useState<{ surah: number; days: number; ready: boolean } | null>(null)
 
   const memorized = settings.memorized
@@ -30,7 +32,12 @@ export function Home() {
 
   useEffect(() => {
     let live = true
-    void getAllReviews().then((r) => live && setAct(activity(r, Date.now())))
+    void Promise.all([getAllReviews(), getBackupState()]).then(([r, b]) => {
+      if (!live) return
+      setAct(activity(r, Date.now()))
+      const firstAnswerAt = r.length ? Math.min(...r.map((x) => x.at)) : null
+      setBackupNudge(backupDue({ signedIn: false, answers: r.length, firstAnswerAt, ...b, now: Date.now() }))
+    })
     void getKv<number>('lastPage').then((p) => live && setLastPage(typeof p === 'number' ? p : null))
     return () => {
       live = false
@@ -154,6 +161,29 @@ export function Home() {
         </div>
         <HomeArt />
       </section>
+
+      {backupNudge && !sync.email && (
+        <section className="panel backup-nudge" aria-labelledby="backup-nudge-h">
+          <h2 id="backup-nudge-h">{t.home.backupTitle}</h2>
+          <p className="muted small">{t.home.backupBody(sync.available)}</p>
+          <div className="row" style={{ justifyContent: 'flex-start' }}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => void downloadBackup().then(() => setBackupNudge(false))}
+            >
+              {t.settings.exportBtn}
+            </button>
+            <button
+              type="button"
+              className="btn btn--quiet"
+              onClick={() => void snoozeBackup().then(() => setBackupNudge(false))}
+            >
+              {t.home.notNow}
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="section" aria-labelledby="today-h">
         <h2 id="today-h">{t.home.today}</h2>

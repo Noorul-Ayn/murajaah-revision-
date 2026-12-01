@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router'
 import { PRIVACY_PATH, reportUrl } from '../lib/report'
 import { SUPPORT_PATH } from '../lib/support'
+import { PALETTES, PALETTE_IDS, type PaletteId } from '../lib/palettes'
 import { useApp } from '../app/AppContext'
+import { useSync } from '../app/SyncContext'
 import { useI18n } from '../i18n/I18n'
 import { EXTRA_AYAHS, PROMPT_WORDS, type Lang, type TextSize, type Theme } from '../lib/settings'
 import { TRANSLATIONS } from '../lib/translations'
 import { PRINTS } from '../lib/layout'
-import { clearProgress, exportBackup, importBackup } from '../storage/db'
+import { clearProgress, importBackup } from '../storage/db'
+import { askToKeep, downloadBackup, getBackupState, isPersisted } from '../lib/safety'
+import { needsHomeScreen } from '../lib/reminders'
 import { Dialog, Segmented, Stepper } from '../components/controls'
 import { useToast } from '../components/Toast'
 import { Account } from './Account'
@@ -18,7 +22,8 @@ const REPO_URL = import.meta.env.VITE_REPO_URL as string | undefined
 export function Settings() {
   const app = useApp()
   const { settings, updateSettings, quran } = app
-  const { t, num } = useI18n()
+  const { t, num, relativeTime } = useI18n()
+  const sync = useSync()
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -30,15 +35,22 @@ export function Settings() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
   }, [hash])
 
+  const [kept, setKept] = useState<boolean | null>(null)
+  const [lastBackup, setLastBackup] = useState<number | null>(null)
+  useEffect(() => {
+    void isPersisted().then(setKept)
+    void getBackupState().then((b) => setLastBackup(b.lastBackup))
+  }, [])
+
   const download = async () => {
-    const backup = await exportBackup()
-    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `murajaah-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    await downloadBackup()
+    setLastBackup(Date.now())
+  }
+
+  const keep = async () => {
+    const ok = await askToKeep()
+    setKept(ok)
+    toast({ text: ok ? t.settings.kept : t.settings.keepRefused })
   }
 
   const restore = async (file: File) => {
@@ -83,6 +95,30 @@ export function Settings() {
           options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t.settings.themes[v] }))}
           onChange={(theme) => updateSettings({ theme })}
         />
+        <fieldset className="choice-list" id="colours">
+          <legend>{t.settings.palette}</legend>
+          <p className="muted small">{t.settings.paletteHint}</p>
+          <div className="palette-grid">
+            {PALETTE_IDS.map((id) => (
+              <label key={id} className="choice-row palette-choice">
+                <input
+                  type="radio"
+                  name="palette"
+                  checked={settings.palette === id}
+                  onChange={() => updateSettings({ palette: id })}
+                />
+                <span className="palette-swatch" style={swatchStyle(id)} aria-hidden="true">
+                  <span />
+                  <span />
+                </span>
+                <span className="palette-choice__text">
+                  <span className="palette-choice__name">{t.settings.palettes[id].name}</span>
+                  <span className="muted small">{t.settings.palettes[id].note}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Segmented<TextSize>
           legend={t.settings.textSize}
           value={settings.textSize}
@@ -168,6 +204,20 @@ export function Settings() {
       <section className="section" aria-labelledby="backup-h">
         <h2 id="backup-h">{t.settings.backup}</h2>
         <p className="muted small">{t.settings.backupBody}</p>
+        <ul className="safety">
+          {sync.email && <li>{t.settings.inAccount}</li>}
+          {kept === true && <li>{t.settings.kept}</li>}
+          {kept === false && (
+            <li>
+              {t.settings.notKept}{' '}
+              <button type="button" className="link-btn" onClick={() => void keep()}>
+                {t.settings.askKeep}
+              </button>
+            </li>
+          )}
+          {needsHomeScreen() && <li>{t.settings.iosHomeScreen}</li>}
+          <li>{lastBackup ? t.settings.lastBackup(relativeTime(lastBackup)) : t.settings.noBackup}</li>
+        </ul>
         <div className="row" style={{ justifyContent: 'flex-start' }}>
           <button type="button" className="btn" onClick={() => void download()}>
             {t.settings.exportBtn}
@@ -245,4 +295,17 @@ export function Settings() {
       </Dialog>
     </div>
   )
+}
+
+/** A tiny picture of a palette: its paper, the board and the accent, in light or dark as the page is. */
+function swatchStyle(id: PaletteId): CSSProperties {
+  const c = PALETTES[id].colors
+  const ld = (pair: readonly [string, string]) => `light-dark(${pair[0]}, ${pair[1]})`
+  return {
+    '--sw-paper': ld(c.paper),
+    '--sw-line': ld(c.line),
+    '--sw-clay': ld(c.clay),
+    '--sw-edge': ld(c['clay-edge']),
+    '--sw-accent': ld(c.accent),
+  } as CSSProperties
 }

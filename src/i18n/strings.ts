@@ -1,4 +1,5 @@
 import type { Mode } from '../lib/items'
+import type { PaletteId } from '../lib/palettes'
 import type { Order } from '../lib/session'
 import type { Strength, Grade3 } from '../lib/srs'
 import type { TextSize, Theme } from '../lib/settings'
@@ -39,6 +40,10 @@ const en = {
   nav: { home: 'Home', practice: 'Practice', mushaf: 'Mushaf', progress: 'Progress', settings: 'Settings' },
 
   home: {
+    backupTitle: 'Keep your progress safe',
+    backupBody: (signIn: boolean) =>
+      `Your answers are kept only on this device. Save a backup file now and then${signIn ? ', or sign in from Settings to keep them in an account' : ''}.`,
+    notNow: 'Not now',
     greeting: (name: string) => (name ? `Assalamu alaykum, ${name}!` : 'Assalamu alaykum!'),
     welcomeTitle: 'Revise what you’ve memorized, every day',
     welcomeBody:
@@ -361,6 +366,14 @@ const en = {
     nameHint: 'Used in the greeting on Home. Leave it empty if you like.',
     theme: 'Appearance',
     themes: { system: 'Match device', light: 'Light', dark: 'Dark' } satisfies Record<Theme, string>,
+    palette: 'Colours',
+    paletteHint: 'Only the colours change. The Qur’an text always stays clear on a quiet background.',
+    palettes: {
+      amethyst: { name: 'Amethyst', note: 'Calm violet, the original' },
+      sunrise: { name: 'Sunrise', note: 'Morning blue and first light' },
+      fig: { name: 'Fig', note: 'Fig-leaf green' },
+      olive: { name: 'Olive Grove', note: 'Olive leaves and warm stone' },
+    } satisfies Record<PaletteId, { name: string; note: string }>,
     textSize: 'Qur’an text size',
     textSizes: { m: 'Medium', l: 'Large', xl: 'Extra large' } satisfies Record<TextSize, string>,
     listening: 'Reciting aloud',
@@ -384,6 +397,15 @@ const en = {
     backupBody:
       'Download your progress as a file, or restore it from one. Restoring adds to what’s here; nothing is overwritten.',
     exportBtn: 'Download backup',
+    kept: 'This browser has agreed to keep your progress.',
+    notKept: 'This browser may clear your progress if the device runs low on space.',
+    askKeep: 'Ask to keep it',
+    keepRefused: 'The browser said no for now. A backup file or an account keeps your progress safe.',
+    iosHomeScreen:
+      'On iPhone and iPad, Safari can clear a website’s data if it isn’t opened for 7 days. Add Murajaah to your Home Screen (Share, then Add to Home Screen) and it’s kept.',
+    lastBackup: (when: string) => `Last backup: ${when}.`,
+    noBackup: 'No backup saved yet.',
+    inAccount: 'Your answers are also kept in your account.',
     importBtn: 'Restore from backup',
     imported: enPlural('Restored 1 answer.', 'Restored {n} answers.'),
     importFailed: 'That file isn’t a Murajaah backup.',
@@ -406,6 +428,9 @@ const en = {
 
   account: {
     title: 'Account and sync',
+    keepRecordings: 'Keep my recordings in my account',
+    keepRecordingsHint:
+      'Off: recordings stay only on this device. On: they’re also kept in your account, so you can hear them on your other devices.',
     held: enPlural(
       '1 answer from the newer practice modes is kept on this device: the database needs its latest update (step 5 of the setup guide) before it can sync.',
       '{n} answers from the newer practice modes are kept on this device: the database needs its latest update (step 5 of the setup guide) before they can sync.',
@@ -486,13 +511,13 @@ const en = {
       {
         h: 'Your recordings',
         p: [
-          'Audio is recorded only when you choose Record this surah. The recording stays on this device; if you’re signed in, it’s also kept in a private folder of your account that only you can open. You can delete it at any time.',
+          'Audio is recorded only when you choose Record this surah. The recording stays on this device. Only if you turn on Keep my recordings in my account is it also kept in a private folder of your account that only you can open. You can delete it at any time.',
         ],
       },
       {
         h: 'With an account (optional)',
         p: [
-          'Signing in stores your email address, answers, settings, whole-surah recitations, recordings and, if you turn it on, your reminder time, so they stay in step across your devices. They are kept with Supabase, in the database of whoever runs this copy of the app. Each account can only read its own data.',
+          'Signing in stores your email address, answers, settings and whole-surah recitations, and, only if you turn them on, your recordings and your reminder time, so they stay in step across your devices. They are kept with Supabase, in the database of whoever runs this copy of the app. Each account can only read its own data.',
           'In Settings you can delete your synced data, or your whole account with everything in it.',
         ],
       },
@@ -511,6 +536,12 @@ const en = {
     ],
     contact: 'Questions or a problem? Report it on GitHub.',
     back: 'Back to settings',
+  },
+
+  moved: {
+    title: 'Murajaah has moved to',
+    body: 'Your progress is saved in this browser at this address and doesn’t follow on its own. Download a backup here and restore it there from Settings, or sign in there if you use an account.',
+    open: 'Open the new address',
   },
 
   support: {
@@ -573,6 +604,10 @@ const ar: Strings = {
   nav: { home: 'الرئيسية', practice: 'التسميع', mushaf: 'المصحف', progress: 'التقدّم', settings: 'الإعدادات' },
 
   home: {
+    backupTitle: 'احفظ تقدّمك',
+    backupBody: (signIn) =>
+      `إجاباتك محفوظة على هذا الجهاز فقط. احفظ نسخة احتياطية بين حين وآخر${signIn ? '، أو سجّل الدخول من الإعدادات لتُحفظ في حسابك' : ''}.`,
+    notNow: 'ليس الآن',
     greeting: (name) => (name ? `السلام عليكم يا ${name}!` : 'السلام عليكم!'),
     welcomeTitle: 'راجع محفوظك كل يوم',
     welcomeBody: '«مراجعة» يختبرك فيما تحفظ من القرآن، ويستمع إليك وأنت تقرأ، ويعيد عليك ما بدأ يتفلّت قبل أن يضيع.',
@@ -933,6 +968,14 @@ const ar: Strings = {
     nameHint: 'يظهر في الترحيب على الصفحة الرئيسية، ويمكنك تركه فارغًا.',
     theme: 'المظهر',
     themes: { system: 'حسب الجهاز', light: 'فاتح', dark: 'داكن' },
+    palette: 'الألوان',
+    paletteHint: 'تتغيّر الألوان وحدها، ويبقى نص القرآن واضحًا على خلفية هادئة.',
+    palettes: {
+      amethyst: { name: 'الجَمَشت', note: 'بنفسجي هادئ، الأصل' },
+      sunrise: { name: 'الشروق', note: 'زرقة الصباح وأول الضوء' },
+      fig: { name: 'التين', note: 'خضرة ورق التين' },
+      olive: { name: 'بستان الزيتون', note: 'ورق الزيتون والحجر الدافئ' },
+    },
     textSize: 'حجم خط المصحف',
     textSizes: { m: 'متوسط', l: 'كبير', xl: 'كبير جدًا' },
     listening: 'التسميع بالصوت',
@@ -955,6 +998,15 @@ const ar: Strings = {
     backup: 'نسخة احتياطية',
     backupBody: 'نزّل تقدّمك في ملف أو استعده منه. الاستعادة تضيف إلى ما هنا ولا تحذف شيئًا.',
     exportBtn: 'نزّل نسخة احتياطية',
+    kept: 'وافق هذا المتصفح على حفظ تقدّمك.',
+    notKept: 'قد يمسح هذا المتصفح تقدّمك إذا امتلأت مساحة الجهاز.',
+    askKeep: 'اطلب حفظه',
+    keepRefused: 'رفض المتصفح ذلك الآن. النسخة الاحتياطية أو الحساب يحفظان تقدّمك.',
+    iosHomeScreen:
+      'على iPhone وiPad قد يمسح Safari بيانات الموقع إذا لم يُفتح سبعة أيام. أضف «مراجعة» إلى الشاشة الرئيسية (مشاركة ثم «إضافة إلى الشاشة الرئيسية») لتبقى محفوظة.',
+    lastBackup: (when) => `آخر نسخة احتياطية: ${when}.`,
+    noBackup: 'لم تحفظ نسخة احتياطية بعد.',
+    inAccount: 'إجاباتك محفوظة في حسابك أيضًا.',
     importBtn: 'استعد من نسخة احتياطية',
     imported: arPlural({
       one: 'استُعيدت إجابة واحدة.',
@@ -983,6 +1035,9 @@ const ar: Strings = {
 
   account: {
     title: 'الحساب والمزامنة',
+    keepRecordings: 'احفظ تسجيلاتي في حسابي',
+    keepRecordingsHint:
+      'عند الإيقاف تبقى التسجيلات على هذا الجهاز فقط، وعند التشغيل تُحفظ في حسابك أيضًا لتسمعها على أجهزتك الأخرى.',
     held: arPlural({
       one: 'إجابة واحدة من أنواع التسميع الجديدة محفوظة على هذا الجهاز، وتحتاج قاعدة البيانات إلى آخر تحديث (الخطوة ٥ في دليل الإعداد) قبل مزامنتها.',
       two: 'إجابتان من أنواع التسميع الجديدة محفوظتان على هذا الجهاز، وتحتاج قاعدة البيانات إلى آخر تحديث (الخطوة ٥ في دليل الإعداد) قبل مزامنتهما.',
@@ -1065,13 +1120,13 @@ const ar: Strings = {
       {
         h: 'تسجيلاتك',
         p: [
-          'لا يُسجَّل الصوت إلا حين تختار «سجّل هذه السورة». يبقى التسجيل على هذا الجهاز، وإذا كنت مسجّل الدخول يُحفظ أيضًا في مجلد خاص في حسابك لا يفتحه أحد غيرك، ويمكنك حذفه متى شئت.',
+          'لا يُسجَّل الصوت إلا حين تختار «سجّل هذه السورة». يبقى التسجيل على هذا الجهاز، ولا يُحفظ في مجلد خاص في حسابك لا يفتحه أحد غيرك إلا إذا فعّلت «احفظ تسجيلاتي في حسابي». ويمكنك حذفه متى شئت.',
         ],
       },
       {
         h: 'مع حساب (اختياري)',
         p: [
-          'عند تسجيل الدخول تُحفظ بريدك الإلكتروني وإجاباتك وإعداداتك وتلاواتك وتسجيلاتك، ووقت التذكير إن فعّلته، لتتزامن بين أجهزتك. تُحفظ لدى Supabase في قاعدة بيانات من يدير هذه النسخة من التطبيق، ولا يقرأ كل حساب إلا بياناته.',
+          'عند تسجيل الدخول تُحفظ بريدك الإلكتروني وإجاباتك وإعداداتك وتلاواتك، وتسجيلاتك ووقت التذكير إن فعّلتهما، لتتزامن بين أجهزتك. تُحفظ لدى Supabase في قاعدة بيانات من يدير هذه النسخة من التطبيق، ولا يقرأ كل حساب إلا بياناته.',
           'ويمكنك من الإعدادات حذف بياناتك المتزامنة، أو حذف حسابك كله بكل ما فيه.',
         ],
       },
@@ -1088,6 +1143,12 @@ const ar: Strings = {
     ],
     contact: 'لديك سؤال أو مشكلة؟ أبلغ عنها على GitHub.',
     back: 'العودة إلى الإعدادات',
+  },
+
+  moved: {
+    title: 'انتقل «مراجعة» إلى عنوان جديد:',
+    body: 'تقدّمك محفوظ في هذا المتصفح على هذا العنوان، ولا ينتقل وحده. نزّل نسخة احتياطية هنا ثم استعدها هناك من الإعدادات، أو سجّل الدخول هناك إن كنت تستخدم حسابًا.',
+    open: 'افتح العنوان الجديد',
   },
 
   support: {

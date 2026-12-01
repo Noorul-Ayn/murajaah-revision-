@@ -45,10 +45,19 @@ export async function uploadRecording(client: SupabaseClient, userId: string, re
   await putRecording({ ...rec, uploaded: 1 })
 }
 
-/** Uploads local recordings not yet in the account, and refreshes the list of remote ones. */
-export async function syncRecordings(client: SupabaseClient, userId: string): Promise<RemoteRecording[]> {
-  for (const rec of await getRecordings()) {
-    if (!rec.uploaded) await uploadRecording(client, userId, rec)
+/**
+ * Refreshes the list of recordings in the account and, only when the person
+ * has chosen to keep recordings there, uploads the ones not yet in it.
+ */
+export async function syncRecordings(
+  client: SupabaseClient,
+  userId: string,
+  upload: boolean,
+): Promise<RemoteRecording[]> {
+  if (upload) {
+    for (const rec of await getRecordings()) {
+      if (!rec.uploaded) await uploadRecording(client, userId, rec)
+    }
   }
   const { data, error } = await client.storage.from(BUCKET).list(userId, { limit: 300 })
   if (error) {

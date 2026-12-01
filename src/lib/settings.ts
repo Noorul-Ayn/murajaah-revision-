@@ -4,6 +4,7 @@ import { isScopePart, type Scope } from './scope'
 import { TRANSLATIONS, type TranslationId } from './translations'
 import { MINE, PLAY_REPEATS, PLAY_SPEEDS, RECITERS } from './reciters'
 import { PRINTS, type Print } from './layout'
+import { DEFAULT_PALETTE, PALETTE_IDS, type PaletteId } from './palettes'
 
 export type Lang = 'ar' | 'en'
 export type Theme = 'system' | 'light' | 'dark'
@@ -14,6 +15,8 @@ export interface Settings {
   /** Optional, for the greeting on Home. */
   name: string
   theme: Theme
+  /** Colour theme; only colours change, never layout. */
+  palette: PaletteId
   textSize: TextSize
   /** What the user has memorized; quizzes draw from here. */
   memorized: Scope
@@ -41,6 +44,8 @@ export interface Settings {
   /** Times each ayah is played. */
   playRepeat: number
   playSpeed: number
+  /** Signed in: also keep recordings in the account. Off by default, so audio stays on the device. */
+  backupRecordings: boolean
   /** ms since epoch; the newer copy wins when syncing. */
   updatedAt: number
 }
@@ -54,6 +59,7 @@ export function defaultSettings(browserLang = 'en'): Settings {
     lang: browserLang.toLowerCase().startsWith('ar') ? 'ar' : 'en',
     name: '',
     theme: 'system',
+    palette: DEFAULT_PALETTE,
     textSize: 'l',
     memorized: [],
     promptWords: 3,
@@ -70,6 +76,7 @@ export function defaultSettings(browserLang = 'en'): Settings {
     reciter: 'alafasy',
     playRepeat: 1,
     playSpeed: 1,
+    backupRecordings: false,
     updatedAt: 0,
   }
 }
@@ -87,6 +94,7 @@ export function sanitizeSettings(value: unknown, base: Settings = defaultSetting
     lang: oneOf(v.lang, ['ar', 'en'], base.lang),
     name: typeof v.name === 'string' ? v.name.trim().slice(0, 40) : base.name,
     theme: oneOf(v.theme, ['system', 'light', 'dark'], base.theme),
+    palette: oneOf(v.palette, PALETTE_IDS, base.palette),
     textSize: oneOf(v.textSize, ['m', 'l', 'xl'], base.textSize),
     memorized: Array.isArray(v.memorized) ? v.memorized.filter(isScopePart).slice(0, 500) : base.memorized,
     promptWords: clampInt(v.promptWords, PROMPT_WORDS.min, PROMPT_WORDS.max, base.promptWords),
@@ -111,6 +119,7 @@ export function sanitizeSettings(value: unknown, base: Settings = defaultSetting
     playSpeed: (PLAY_SPEEDS as readonly number[]).includes(v.playSpeed as number)
       ? (v.playSpeed as number)
       : base.playSpeed,
+    backupRecordings: typeof v.backupRecordings === 'boolean' ? v.backupRecordings : base.backupRecordings,
     updatedAt: clampInt(v.updatedAt, 0, Number.MAX_SAFE_INTEGER, base.updatedAt),
   }
 }
