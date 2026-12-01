@@ -61,6 +61,7 @@ The design aims to be calm and easy for anyone, children included: large buttons
 - **Offline and installable.** The whole mushaf is bundled; after the first visit it works without a connection.
 - **Daily reminder (optional).** One notification a day at the time you choose, saying how many questions are due, and nothing on a day with nothing due. Needs an account; see [docs/SETUP.md](docs/SETUP.md#18-optional-daily-reminders) for the one-time setup.
 - **Privacy, in plain words**, under Settings → About: what stays on your device, what reciting aloud sends to your browser's speech service, and what an account keeps. **Report a problem** opens a GitHub issue with the details filled in, including from a page-quiz answer or a similar-ayah comparison.
+- **Supported, never sold.** Murajaah is free, with no ads, no subscriptions and nothing locked. **Settings → About → Support Murajaah** shows what support pays for and what running the app costs, kept up to date in [`src/data/support.json`](src/data/support.json). Supporters get no extra features. See [docs/SETUP.md](docs/SETUP.md#3-optional-voluntary-support) to open contributions.
 - **Accounts and sync (optional).** Sign in with an emailed link (or a code, if your Supabase project sends one) to keep progress in step across devices. Without an account everything stays on the device. You can also download and restore a backup file.
 
 ## The Qur'an text

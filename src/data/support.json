@@ -1,0 +1,24 @@
+{
+  "updated": "2026-12",
+  "currency": "USD",
+  "costs": [
+    {
+      "en": "Website hosting (GitHub Pages)",
+      "ar": "استضافة الموقع (GitHub Pages)",
+      "monthly": 0
+    },
+    {
+      "en": "Accounts and sync (Supabase free plan)",
+      "ar": "الحسابات والمزامنة (خطة Supabase المجانية)",
+      "monthly": 0
+    }
+  ],
+  "received": null,
+  "upcoming": [
+    {
+      "en": "Supabase Pro, when Murajaah outgrows the free plan",
+      "ar": "خطة Supabase Pro، حين يتجاوز التطبيق حدود الخطة المجانية",
+      "monthly": 25
+    }
+  ]
+}

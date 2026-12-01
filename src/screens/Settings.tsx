@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { PRIVACY_PATH, reportUrl } from '../lib/report'
+import { SUPPORT_PATH } from '../lib/support'
 import { useApp } from '../app/AppContext'
 import { useI18n } from '../i18n/I18n'
 import { EXTRA_AYAHS, PROMPT_WORDS, type Lang, type TextSize, type Theme } from '../lib/settings'
@@ -206,6 +207,7 @@ export function Settings() {
             </a>
           )}
           <Link to={PRIVACY_PATH}>{t.settings.privacy}</Link>
+          <Link to={SUPPORT_PATH}>{t.settings.support}</Link>
           {report && (
             <a href={report} target="_blank" rel="noreferrer">
               {t.settings.report}

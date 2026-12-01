@@ -169,3 +169,21 @@ test('privacy is explained, and the setup page makes reminder keys in the browse
   await expect(codes.nth(1)).toHaveText(/^[\w-]{43}$/)
   await expect(codes.nth(2)).toHaveText(/^[\w-]{43}$/)
 })
+
+test('support is explained plainly, with no button until contributions open', async ({ page }) => {
+  await page.goto('/#/settings')
+  await page.getByRole('link', { name: 'Support Murajaah' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Support Murajaah' })).toBeVisible()
+  await expect(
+    page.getByText('Supporting gives no extra features or advantages. Everyone has the same app.'),
+  ).toBeVisible()
+  await expect(page.getByRole('row', { name: /Total each month/ })).toContainText('$0')
+  await expect(page.getByRole('row', { name: /Contributions last month/ })).toContainText('Not open yet')
+  // This test build has no VITE_SUPPORT_URL.
+  await expect(page.getByText(/Contributions aren’t open yet/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Support Murajaah' })).toHaveCount(0)
+  await expect(page.getByText(/not a registered charity or waqf/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'Back to settings' }).click()
+  await expect(page).toHaveURL(/#\/settings/)
+})

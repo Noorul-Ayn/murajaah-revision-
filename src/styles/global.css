@@ -2485,3 +2485,80 @@ button.spread__line:disabled {
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Support ---------- */
+
+.support-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: 24px;
+  background: var(--accent-soft);
+  text-align: center;
+}
+
+.support-head__icon {
+  color: var(--accent);
+  line-height: 0;
+}
+
+.support-head__tagline {
+  max-width: 34rem;
+  color: var(--ink-2);
+}
+
+.promises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.promises li {
+  position: relative;
+  padding-inline-start: 1.4rem;
+}
+
+.promises li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.2rem;
+  top: 0.55em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.features h3 {
+  font-size: var(--step-0);
+  margin-bottom: 0.2rem;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger th,
+.ledger td {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+}
+
+.ledger td {
+  padding-inline-start: 1rem;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.ledger__total th,
+.ledger__total td {
+  font-weight: 600;
+}

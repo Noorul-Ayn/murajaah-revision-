@@ -18,6 +18,7 @@ import { MushafPage } from './screens/MushafPage'
 import { ReciteIndex } from './screens/ReciteIndex'
 import { ReciteSurah } from './screens/ReciteSurah'
 import { Privacy } from './screens/Privacy'
+import { Support } from './screens/Support'
 import { SetupKeys } from './screens/SetupKeys'
 
 function Wordmark() {
@@ -139,6 +140,7 @@ function Shell() {
             <Route path="/recite" element={<ReciteIndex />} />
             <Route path="/recite/:surah" element={<ReciteSurah />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/support" element={<Support />} />
             <Route path="/setup/reminders" element={<SetupKeys />} />
             <Route path="*" element={<Home />} />
           </Routes>

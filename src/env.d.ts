@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
   /** Link shown under About, e.g. https://github.com/owner/repo */
   readonly VITE_REPO_URL?: string
+  /** Where Settings → Support Murajaah's button leads (a donation page, https only). Leave unset until contributions open. */
+  readonly VITE_SUPPORT_URL?: string
 }
 
 interface ImportMeta {

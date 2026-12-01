@@ -13,6 +13,7 @@ First release.
 - The mushaf as printed: every page drawn with the same 15 lines as your print, with titles and basmalas in place; or flowing text, or text with the translation.
 - Daily reminder: one push notification a day at a chosen time with the number of questions due (Supabase Edge Function and scheduled job; web push implemented on Web Crypto, checked against RFC 8291).
 - A plain-language privacy page, and Report a problem links that open a prefilled GitHub issue.
+- Support Murajaah, under Settings → About: the app's promises (free, no ads, nothing locked, no advantages for supporters), what support pays for, and the running costs from `src/data/support.json`. The button appears once `VITE_SUPPORT_URL` is set.
 - Listening in the mushaf: tap any ayah, or the play button on a surah's title, to play from there; a surah opened from the list plays from its own start; the page scrolls to follow the ayah being recited.
 - Choose what you've memorized by juz, hizb, surah or ayah range.
 - Spaced repetition (FSRS) per ayah and per quarter, weakest first; missed items return within the session.

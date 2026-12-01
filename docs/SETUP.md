@@ -139,6 +139,17 @@ On a phone, open that address and choose **Add to Home Screen** (Safari) or **In
 
 ---
 
+## 3. Optional: voluntary support
+
+**Settings → About → Support Murajaah** opens a page with Murajaah's promises (free, no ads, nothing locked, no advantages for supporters), what support pays for, and the running costs. It is the only place the app mentions support.
+
+1. **Open contributions.** Create a donation page on a service that pays out in your country, then on GitHub open **Settings → Secrets and variables → Actions → Variables** and add `VITE_SUPPORT_URL` with its https address. Run the workflow again. Until it's set, the page says contributions aren't open yet.
+2. **Keep the costs current.** Edit [`src/data/support.json`](../src/data/support.json) when costs or contributions change: `updated` is the month (`2026-12`), `costs` and `upcoming` are monthly amounts in `currency` (0 shows as Free), and `received` is last month's contributions (`null` while contributions aren't open). Each entry needs English (`en`) and Arabic (`ar`). The tests check the file, so a mistake shows up before it's published, and the history of the file is a public record of every change.
+
+The page says Murajaah is not a registered charity or waqf. Keep that wording unless that changes.
+
+---
+
 ## Troubleshooting
 
 | What you see | What to do |
