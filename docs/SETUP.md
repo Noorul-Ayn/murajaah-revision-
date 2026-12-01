@@ -154,26 +154,17 @@ The page says Murajaah is not a registered charity or waqf. Keep that wording un
 
 ## 4. Optional: move to Cloudflare Pages
 
-GitHub Pages allows about 100 GB of downloads a month. Cloudflare Pages' free plan has no bandwidth limit, so it's the better home once many people use the app. The workflow deploys there too, after the same tests, as soon as the settings below exist; GitHub Pages keeps running until you turn it off.
+GitHub Pages allows about 100 GB of downloads a month. Cloudflare Pages' free plan has no bandwidth limit, so it's the better home once many people use the app. The workflow deploys there too, after the same tests, as soon as the settings below exist; GitHub Pages keeps running until you turn it off. Cloudflare only serves the app's files: accounts and sync stay on Supabase.
 
-1. **Create a free Cloudflare account** at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
-2. **Create the Pages project.** In WSL, in the project folder:
+1. **Create a free Cloudflare account** at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) and sign in.
+2. **Copy your Account ID.** It's the long code in the address bar after `dash.cloudflare.com/`, for example `dash.cloudflare.com/0123456789abcdef0123456789abcdef/home`.
+3. **Make an API token.** Open **My Profile** (top right) **→ API Tokens → Create Token**, and at the bottom choose **Create Custom Token → Get started**. Name it `Murajaah deploy`. Under **Permissions** choose **Account**, **Cloudflare Pages**, **Edit**. Click **Continue to summary → Create Token** and copy the token; it's shown only once.
+4. **Add the token to GitHub as a secret.** In the repository, open **Settings → Secrets and variables → Actions**, then on the **Secrets** tab **New repository secret**: name `CLOUDFLARE_API_TOKEN`, value the token.
+5. **Add two variables** on the **Variables** tab: `CLOUDFLARE_ACCOUNT_ID` (from step 2) and `CLOUDFLARE_PAGES_PROJECT` with the value `murajaah`.
+6. **Deploy.** Open **Actions → CI → Run workflow** (or push). The first run creates the project, then **Deploy to Cloudflare Pages** publishes the app. Its log ends with the address, usually `https://murajaah.pages.dev` (Cloudflare adds a few letters if the name is taken).
+7. **Allow the new address in Supabase.** In **Authentication → URL Configuration**, add the new address followed by `/**` (for example `https://murajaah.pages.dev/**`) under **Redirect URLs**, keeping the old one.
 
-   ```bash
-   npx wrangler login
-   npx wrangler pages project create murajaah --production-branch=main
-   npx wrangler whoami
-   ```
-
-   The second command prints the app's new address, `https://murajaah.pages.dev` (or a variant if the name is taken). The third prints your **Account ID**.
-3. **Make an API token.** In Cloudflare, open **My Profile → API Tokens → Create Token → Create Custom Token**. Under **Permissions** choose **Account**, **Cloudflare Pages**, **Edit**. Create it and copy the token (it's shown once).
-4. **Add the token to GitHub as a secret.** In the repository, open **Settings → Secrets and variables → Actions → Secrets → New repository secret**: name `CLOUDFLARE_API_TOKEN`, value the token.
-5. **Add two variables** on the **Variables** tab: `CLOUDFLARE_ACCOUNT_ID` (from step 2) and `CLOUDFLARE_PAGES_PROJECT` (`murajaah`, or the name you chose).
-6. **Allow the new address in Supabase.** In **Authentication → URL Configuration**, add `https://murajaah.pages.dev/**` under **Redirect URLs**, keeping the old one for now. When you're ready to make the new address the main one, set **Site URL** to it.
-7. **Deploy.** Push, or run the workflow again. The **Deploy to Cloudflare Pages** job publishes the app at the new address.
-8. **Point people to the new address.** Browsers keep each address's data apart, so progress doesn't move by itself. Add the variable `VITE_MOVED_TO` with the new address and run the workflow again: the old address then shows a banner with a **Download backup** button and a link to the new one. People with an account just sign in there and everything syncs back. Reminders need turning on again at the new address.
-
-Moving before launch, while few people have progress on the old address, is the easiest time. A custom domain can be added later under the Pages project's **Custom domains**.
+**Moving people over.** Browsers keep each address's data apart, so progress doesn't follow on its own. If you're getting a domain of your own, wait for it: add it to the Pages project under **Custom domains**, put it in Supabase too (step 7, and as the **Site URL**), and only then point people to it. That address never needs to change again, whoever serves the files. When you do move, add the variable `VITE_MOVED_TO` with the new address and run the workflow: the old address then shows a banner with a **Download backup** button and a link to the new one. People with an account just sign in there and everything syncs back. Reminders need turning on again at the new address.
 
 ---
 
@@ -194,6 +185,5 @@ Moving before launch, while few people have progress on the old address, is the 
 | The reminder is on but no notification comes | Check the job ran (**Integrations → Cron → Jobs**, `murajaah-reminders`) and the function's **Logs**. A 403 there means the two copies of the reminder secret (1.8, steps 2 and 5) differ. Nothing is sent on a day with nothing due. |
 | Sync failed: "relation public.reviews does not exist" | The SQL in 1.2 hasn't been run on this project. |
 | The deploy job fails at "Configure Pages" | Pages isn't enabled with **GitHub Actions** as the source (step 2.2). |
-| "Deploy to Cloudflare Pages" fails with "Project not found" | The Pages project doesn't exist yet, or its name differs from `CLOUDFLARE_PAGES_PROJECT` (4, steps 2 and 5). |
-| "Deploy to Cloudflare Pages" fails with an authentication error | The API token is missing, expired, or lacks **Cloudflare Pages: Edit** (4, step 3). |
+| "Deploy to Cloudflare Pages" fails with an authentication error | The token or Account ID is missing or wrong, or the token lacks **Cloudflare Pages: Edit** (4, steps 2 to 5). |
 | The app shows an old version | Reload once. The app also shows a "New version is ready" message with a Reload button. |
